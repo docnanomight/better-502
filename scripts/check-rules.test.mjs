@@ -6,6 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { chooseBotAction } from '../src/game/bot.js';
 import { createGame, gameReducer } from '../src/game/engine.js';
 import { canPlayCard, getPlayableCards, handPoints, isValidStartCard } from '../src/game/rules.js';
 
@@ -264,4 +265,28 @@ test('300 random matches all finish correctly with 52 cards in play', () => {
 
     assert.equal(state.players.filter((p) => !p.eliminated).length, 1);
   }
+});
+
+// ---------- computer players ----------
+
+test('bots only make legal moves and always finish a match', () => {
+  for (let game = 0; game < 200; game++) {
+    let state = createGame(1 + (game % 5));
+
+    for (let step = 0; state.phase !== 'gameOver'; step++) {
+      assert.ok(step < 100000, 'match never ended');
+
+      // Every player (including player 0) is played by the bot here.
+      const action = state.phase === 'roundOver' ? { type: 'NEXT_ROUND' } : chooseBotAction(state);
+      const next = gameReducer(state, action);
+      assert.notEqual(next, state, `bot move was rejected: ${JSON.stringify(action)}`);
+      state = next;
+    }
+  }
+});
+
+test('a bot names the suit it holds most of after a Jack', () => {
+  let state = setup({ hands: [['3C'], ['JS', '4H', '9H', '5D'], ['6C']], top: '5S', turn: 1 });
+  state = play(state, PLAY('JS'));
+  assert.deepEqual(chooseBotAction(state), { type: 'CHOOSE_SUIT', suit: 'H' });
 });
