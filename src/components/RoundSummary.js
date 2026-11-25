@@ -2,11 +2,13 @@
 // Pop-up shown when a round ends: who won, the points everyone scored this
 // round, the running totals, and who has been knocked out.
 // When only one player is left, it shows the match winner instead.
+// The panel bounces in; the match winner's title celebrates with "tada".
 
 import { Modal, StyleSheet, Text, View } from 'react-native';
+import * as Animatable from 'react-native-animatable';
 
 import GameButton from './GameButton';
-import { ELIMINATION_SCORE } from '../game/rules';
+import { ELIMINATION_SCORE, isSevenOfHearts } from '../game/rules';
 import { colors, fontSize, radius, spacing } from '../theme';
 
 export default function RoundSummary({ state, onNextRound, onPlayAgain, onExit }) {
@@ -18,12 +20,23 @@ export default function RoundSummary({ state, onNextRound, onPlayAgain, onExit }
   const title = isGameOver
     ? `${state.players[state.winner].name} won the match!`
     : `${roundWinner.name} won round ${state.round}`;
+  const topCard = state.discardPile[state.discardPile.length - 1];
+  const wonWithSevenOfHearts = isSevenOfHearts(topCard);
 
   return (
     <Modal visible transparent animationType="fade">
       <View style={styles.backdrop}>
-        <View style={styles.panel}>
-          <Text style={styles.title}>{title}</Text>
+        <Animatable.View animation="bounceIn" duration={600} useNativeDriver style={styles.panel}>
+          <Animatable.Text
+            animation={isGameOver ? 'tada' : 'fadeIn'}
+            iterationCount={isGameOver ? 3 : 1}
+            delay={400}
+            useNativeDriver
+            style={styles.title}
+          >
+            {title}
+          </Animatable.Text>
+          {wonWithSevenOfHearts && <Text style={styles.sevenOfHearts}>7♥ instant win!</Text>}
           <Text style={styles.subtitle}>Out at {ELIMINATION_SCORE} points</Text>
 
           <View style={[styles.row, styles.headerRow]}>
@@ -60,7 +73,7 @@ export default function RoundSummary({ state, onNextRound, onPlayAgain, onExit }
               <GameButton title="Next round" onPress={onNextRound} />
             )}
           </View>
-        </View>
+        </Animatable.View>
       </View>
     </Modal>
   );
@@ -83,6 +96,12 @@ const styles = StyleSheet.create({
   title: {
     color: colors.accent,
     fontSize: fontSize.xl,
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  sevenOfHearts: {
+    color: colors.suitRed,
+    fontSize: fontSize.md,
     fontWeight: 'bold',
     textAlign: 'center',
   },

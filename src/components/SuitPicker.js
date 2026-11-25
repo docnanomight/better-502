@@ -2,6 +2,7 @@
 // Pop-up shown after you play a Jack, so you can name the next suit.
 
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Animatable from 'react-native-animatable';
 
 import { SUITS, SUIT_NAMES, SUIT_SYMBOLS } from '../game/deck';
 import { colors, fontSize, radius, spacing } from '../theme';
@@ -10,7 +11,7 @@ export default function SuitPicker({ visible, onPick }) {
   return (
     <Modal visible={visible} transparent animationType="fade">
       <View style={styles.backdrop}>
-        <View style={styles.panel}>
+        <Animatable.View animation="zoomIn" duration={300} useNativeDriver style={styles.panel}>
           <Text style={styles.title}>Choose the next suit</Text>
           <View style={styles.row}>
             {SUITS.map((suit) => {
@@ -29,7 +30,7 @@ export default function SuitPicker({ visible, onPick }) {
               );
             })}
           </View>
-        </View>
+        </Animatable.View>
       </View>
     </Modal>
   );

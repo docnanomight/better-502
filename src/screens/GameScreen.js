@@ -4,14 +4,19 @@
 // short delay, so you can follow what they do.
 //
 // Layout, top to bottom:
-//   top bar (round number, restart)
+//   top bar (menu, round number, restart)
 //   opponents
-//   the table: draw pile, discard pile, current suit / penalty
-//   status message
-//   your hand and action button
+//   the table: draw pile, discard pile, current suit / penalty, last move
+//   your status, your hand and the penalty button
+//
+// Animations (react-native-animatable):
+//   - a new deal slides your cards in one after another
+//   - every card played lands on the discard pile with a bounce
+//   - a new penalty shakes, "Your turn" pulses
 
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import * as Animatable from 'react-native-animatable';
 
 import GameButton from '../components/GameButton';
 import OpponentSeat from '../components/OpponentSeat';
@@ -21,15 +26,21 @@ import SuitPicker from '../components/SuitPicker';
 import { chooseBotAction } from '../game/bot';
 import { SUIT_NAMES, SUIT_SYMBOLS } from '../game/deck';
 import { createGame, gameReducer } from '../game/engine';
-import { getPlayableCards } from '../game/rules';
+import { HAND_SIZE, getPlayableCards } from '../game/rules';
 import { colors, fontSize, radius, spacing } from '../theme';
 
 const HUMAN = 0; // player 0 is always you
 const BOT_DELAY_MS = 900;
+const DEAL_STAGGER_MS = 70;
 
 export default function GameScreen({ botCount, onExit }) {
   // createGame(botCount) builds the first state; gameReducer handles every move.
   const [state, dispatch] = useReducer(gameReducer, botCount, createGame);
+
+  // Counts matches played on this screen. Together with the round number it
+  // gives every deal a unique key, so the deal animation replays each time.
+  const [matchNumber, setMatchNumber] = useState(1);
+  const dealKey = `${matchNumber}-${state.round}`;
 
   const me = state.players[HUMAN];
   const opponents = state.players.filter((p) => p.id !== HUMAN);
@@ -50,10 +61,15 @@ export default function GameScreen({ botCount, onExit }) {
     return () => clearTimeout(timer); // cancel if the state changes first
   }, [state]);
 
+  function restart() {
+    setMatchNumber((n) => n + 1);
+    dispatch({ type: 'RESTART' });
+  }
+
   function confirmRestart() {
     Alert.alert('Restart match?', 'All scores will be reset.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Restart', style: 'destructive', onPress: () => dispatch({ type: 'RESTART' }) },
+      { text: 'Restart', style: 'destructive', onPress: restart },
     ]);
   }
 
@@ -84,34 +100,61 @@ export default function GameScreen({ botCount, onExit }) {
       <View style={styles.table}>
         <View style={styles.piles}>
           <Pressable onPress={() => dispatch({ type: 'DRAW' })} disabled={!canDraw} style={styles.pile}>
-            <PlayingCard faceDown />
-            <Text style={styles.pileLabel}>Draw ({state.drawPile.length})</Text>
+            <View style={canDraw && styles.drawable}>
+              <PlayingCard faceDown />
+            </View>
+            <Text style={[styles.pileLabel, canDraw && styles.drawableLabel]}>
+              {canDraw ? 'Tap to draw' : `Draw (${state.drawPile.length})`}
+            </Text>
           </Pressable>
 
           <View style={styles.pile}>
-            <PlayingCard card={topCard} />
+            {/* The key changes with every card played, so each one animates in. */}
+            <Animatable.View
+              key={`${state.discardPile.length}-${topCard.id}`}
+              animation="bounceIn"
+              duration={450}
+              useNativeDriver
+            >
+              <PlayingCard card={topCard} />
+            </Animatable.View>
             <Text style={styles.pileLabel}>Discard</Text>
           </View>
         </View>
 
         {state.activeSuit && (
-          <Text style={styles.badge}>
+          <Animatable.Text key={state.activeSuit} animation="fadeIn" useNativeDriver style={styles.badge}>
             Suit: {SUIT_SYMBOLS[state.activeSuit]} {SUIT_NAMES[state.activeSuit]}
-          </Text>
+          </Animatable.Text>
         )}
         {state.pending && (
-          <Text style={[styles.badge, styles.penaltyBadge]}>{penaltyText(state.pending)}</Text>
+          <Animatable.Text
+            key={`${state.pending.type}-${state.pending.amount}`}
+            animation="shake"
+            useNativeDriver
+            style={[styles.badge, styles.penaltyBadge]}
+          >
+            {penaltyText(state.pending)}
+          </Animatable.Text>
         )}
 
-        <Text style={styles.message}>{state.message}</Text>
+        <Animatable.Text key={state.message} animation="fadeIn" duration={300} useNativeDriver style={styles.message}>
+          {state.message}
+        </Animatable.Text>
       </View>
 
       {/* Your area */}
       <View style={styles.myArea}>
         <View style={styles.myHeader}>
-          <Text style={[styles.status, isMyTurn && styles.myTurn]}>
+          <Animatable.Text
+            key={isMyTurn ? 'my-turn' : 'waiting'}
+            animation={isMyTurn ? 'pulse' : undefined}
+            iterationCount="infinite"
+            useNativeDriver
+            style={[styles.status, isMyTurn && styles.myTurn]}
+          >
             {statusText(state, isMyTurn, currentPlayer)}
-          </Text>
+          </Animatable.Text>
           <Text style={styles.myScore}>{me.score} pts</Text>
         </View>
 
@@ -123,17 +166,30 @@ export default function GameScreen({ botCount, onExit }) {
           />
         )}
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hand}>
-          {me.hand.map((card) => {
+        {/* A new dealKey re-creates the hand, so the deal animation plays again. */}
+        <ScrollView
+          key={dealKey}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.hand}
+        >
+          {me.hand.map((card, index) => {
             const playable = playableIds.includes(card.id);
             return (
-              <View key={card.id} style={styles.handCard}>
+              <Animatable.View
+                key={card.id}
+                animation="fadeInUp"
+                duration={350}
+                delay={index < HAND_SIZE ? index * DEAL_STAGGER_MS : 0}
+                useNativeDriver
+                style={styles.handCard}
+              >
                 <PlayingCard
                   card={card}
                   playable={playable}
                   onPress={playable ? () => dispatch({ type: 'PLAY_CARD', cardId: card.id }) : undefined}
                 />
-              </View>
+              </Animatable.View>
             );
           })}
         </ScrollView>
@@ -147,7 +203,7 @@ export default function GameScreen({ botCount, onExit }) {
       <RoundSummary
         state={state}
         onNextRound={() => dispatch({ type: 'NEXT_ROUND' })}
-        onPlayAgain={() => dispatch({ type: 'RESTART' })}
+        onPlayAgain={restart}
         onExit={onExit}
       />
     </View>
@@ -202,9 +258,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
   },
+  drawable: {
+    borderRadius: radius.md,
+    borderWidth: 3,
+    borderColor: colors.accent,
+  },
   pileLabel: {
     color: colors.textMuted,
     fontSize: fontSize.sm,
+  },
+  drawableLabel: {
+    color: colors.accent,
+    fontWeight: 'bold',
   },
   badge: {
     color: colors.textOnAccent,

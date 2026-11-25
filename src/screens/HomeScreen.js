@@ -1,9 +1,12 @@
 // HomeScreen.js
 // The first screen: the game title, a choice of how many computer opponents
 // to play against (1 to 5), and the Play button.
+// Animations: the title drops in, the cards rise into a fan one by one,
+// and the Play button gently pulses.
 
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Animatable from 'react-native-animatable';
 
 import GameButton from '../components/GameButton';
 import PlayingCard from '../components/PlayingCard';
@@ -17,21 +20,25 @@ export default function HomeScreen({ initialBots, onPlay }) {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.titleBlock}>
+      <Animatable.View animation="bounceInDown" duration={900} useNativeDriver style={styles.titleBlock}>
         <Text style={styles.titleSmall}>BETTER</Text>
         <Text style={styles.title}>502</Text>
         <Text style={styles.tagline}>Empty your hand. Stay under 502.</Text>
-      </View>
+      </Animatable.View>
 
       <View style={styles.fan}>
         {SHOWCASE_CARDS.map((card, index) => (
+          // The outer View holds the fan position; the inner one animates.
+          // (Animatable's own transform would replace the fan rotation.)
           <View key={card.id} style={[styles.fanCard, fanPosition(index, SHOWCASE_CARDS.length)]}>
-            <PlayingCard card={card} />
+            <Animatable.View animation="fadeInUp" delay={500 + index * 120} useNativeDriver>
+              <PlayingCard card={card} />
+            </Animatable.View>
           </View>
         ))}
       </View>
 
-      <View style={styles.setup}>
+      <Animatable.View animation="fadeInUp" delay={300} useNativeDriver style={styles.setup}>
         <Text style={styles.label}>Computer opponents</Text>
         <View style={styles.choices}>
           {OPPONENT_CHOICES.map((count) => {
@@ -47,12 +54,12 @@ export default function HomeScreen({ initialBots, onPlay }) {
             );
           })}
         </View>
-        <Text style={styles.hint}>
-          {botCount + 1} players · 7 cards each
-        </Text>
+        <Text style={styles.hint}>{botCount + 1} players · 7 cards each</Text>
 
-        <GameButton title="Play" onPress={() => onPlay(botCount)} />
-      </View>
+        <Animatable.View animation="pulse" iterationCount="infinite" delay={1500} useNativeDriver>
+          <GameButton title="Play" onPress={() => onPlay(botCount)} />
+        </Animatable.View>
+      </Animatable.View>
     </View>
   );
 }

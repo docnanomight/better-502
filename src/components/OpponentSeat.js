@@ -1,8 +1,10 @@
 // OpponentSeat.js
 // One computer opponent at the top of the table: name, score, and how many
 // cards they hold (shown as a face-down card with a count).
+// The count bounces whenever it changes, so you notice cards being drawn.
 
 import { StyleSheet, Text, View } from 'react-native';
+import * as Animatable from 'react-native-animatable';
 
 import PlayingCard from './PlayingCard';
 import { colors, fontSize, radius, spacing } from '../theme';
@@ -14,11 +16,15 @@ export default function OpponentSeat({ player, isTurn }) {
       <Text style={styles.score}>{player.score} pts</Text>
 
       {player.eliminated ? (
-        <Text style={styles.outLabel}>OUT</Text>
+        <Animatable.Text animation="zoomIn" useNativeDriver style={styles.outLabel}>
+          OUT
+        </Animatable.Text>
       ) : (
         <View style={styles.cards}>
           <PlayingCard faceDown small />
-          <Text style={styles.count}>×{player.hand.length}</Text>
+          <Animatable.Text key={player.hand.length} animation="bounceIn" useNativeDriver style={styles.count}>
+            ×{player.hand.length}
+          </Animatable.Text>
         </View>
       )}
     </View>
