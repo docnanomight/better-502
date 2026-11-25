@@ -27,7 +27,7 @@ import { colors, fontSize, radius, spacing } from '../theme';
 const HUMAN = 0; // player 0 is always you
 const BOT_DELAY_MS = 900;
 
-export default function GameScreen({ botCount }) {
+export default function GameScreen({ botCount, onExit }) {
   // createGame(botCount) builds the first state; gameReducer handles every move.
   const [state, dispatch] = useReducer(gameReducer, botCount, createGame);
 
@@ -57,10 +57,18 @@ export default function GameScreen({ botCount }) {
     ]);
   }
 
+  function confirmExit() {
+    Alert.alert('Leave match?', 'This match will not be saved.', [
+      { text: 'Stay', style: 'cancel' },
+      { text: 'Leave', style: 'destructive', onPress: onExit },
+    ]);
+  }
+
   return (
     <View style={styles.screen}>
       {/* Top bar */}
       <View style={styles.topBar}>
+        <GameButton title="Menu" variant="ghost" onPress={confirmExit} />
         <Text style={styles.round}>Round {state.round}</Text>
         <GameButton title="Restart" variant="ghost" onPress={confirmRestart} />
       </View>
@@ -140,6 +148,7 @@ export default function GameScreen({ botCount }) {
         state={state}
         onNextRound={() => dispatch({ type: 'NEXT_ROUND' })}
         onPlayAgain={() => dispatch({ type: 'RESTART' })}
+        onExit={onExit}
       />
     </View>
   );

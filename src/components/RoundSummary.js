@@ -9,7 +9,7 @@ import GameButton from './GameButton';
 import { ELIMINATION_SCORE } from '../game/rules';
 import { colors, fontSize, radius, spacing } from '../theme';
 
-export default function RoundSummary({ state, onNextRound, onPlayAgain }) {
+export default function RoundSummary({ state, onNextRound, onPlayAgain, onExit }) {
   const visible = state.phase === 'roundOver' || state.phase === 'gameOver';
   if (!visible) return null;
 
@@ -50,9 +50,12 @@ export default function RoundSummary({ state, onNextRound, onPlayAgain }) {
             );
           })}
 
-          <View style={styles.button}>
+          <View style={styles.buttons}>
             {isGameOver ? (
-              <GameButton title="Play again" onPress={onPlayAgain} />
+              <>
+                <GameButton title="Play again" onPress={onPlayAgain} />
+                <GameButton title="Main menu" variant="primary" onPress={onExit} />
+              </>
             ) : (
               <GameButton title="Next round" onPress={onNextRound} />
             )}
@@ -116,7 +119,8 @@ const styles = StyleSheet.create({
     color: colors.danger,
     fontWeight: 'bold',
   },
-  button: {
+  buttons: {
     marginTop: spacing.xl,
+    gap: spacing.sm,
   },
 });
