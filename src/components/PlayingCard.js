@@ -48,7 +48,6 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: radius.md,
     borderWidth: 2,
-    overflow: 'hidden',
   },
   face: {
     backgroundColor: colors.cardFace,

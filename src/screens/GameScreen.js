@@ -153,7 +153,7 @@ export default function GameScreen({ botCount, onExit }) {
             useNativeDriver
             style={[styles.status, isMyTurn && styles.myTurn]}
           >
-            {statusText(state, isMyTurn, currentPlayer)}
+            {statusText(state, currentPlayer)}
           </Animatable.Text>
           <Text style={styles.myScore}>{me.score} pts</Text>
         </View>
@@ -216,10 +216,12 @@ function penaltyText(pending) {
   return 'Skip — or play an 8';
 }
 
-function statusText(state, isMyTurn, currentPlayer) {
+function statusText(state, currentPlayer) {
   if (state.players[HUMAN].eliminated) return 'You are out — watching';
-  if (isMyTurn) return state.pending ? 'Answer the penalty or take it' : 'Your turn';
-  return `${currentPlayer.name} is playing…`;
+  if (state.phase === 'roundOver' || state.phase === 'gameOver') return 'Round over';
+  if (state.turn !== HUMAN) return `${currentPlayer.name} is playing…`;
+  if (state.phase === 'choosingSuit') return 'Choose a suit';
+  return state.pending ? 'Answer the penalty or take it' : 'Your turn';
 }
 
 const styles = StyleSheet.create({
