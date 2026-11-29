@@ -18,7 +18,7 @@ const cards = (ids) => ids.map(card);
 
 // Build a game in an exact situation: chosen hands, top card, draw pile, scores...
 function setup({ hands, top, discards = [], drawPile = [], scores, turn = 0, pending = null, activeSuit = null }) {
-  const state = createGame(hands.length - 1);
+  const state = createGame({ humans: 1, bots: hands.length - 1 });
   state.players.forEach((player, i) => {
     player.hand = cards(hands[i]);
     player.score = scores ? scores[i] : 0;
@@ -37,6 +37,16 @@ const DRAW = { type: 'DRAW' };
 const ACCEPT = { type: 'ACCEPT_PENALTY' };
 
 const SIX_CARDS = ['3D', '4D', '5D', '6D', '9D', 'KD'];
+
+// Every table size from 2 to 6 seats, with and without computer players.
+const SETUPS = [
+  { humans: 1, bots: 1 },
+  { humans: 1, bots: 5 },
+  { humans: 2, bots: 0 },
+  { humans: 2, bots: 2 },
+  { humans: 3, bots: 1 },
+  { humans: 6, bots: 0 },
+];
 
 // ---------- scoring ----------
 
@@ -225,11 +235,29 @@ test('restart begins a new match with the same number of players', () => {
   assert.ok(state.players.every((p) => p.score === 0 && !p.eliminated));
 });
 
+// ---------- local multiplayer ----------
+
+test('one person is called You; several people are numbered and sit before the bots', () => {
+  assert.deepEqual(
+    createGame({ humans: 1, bots: 2 }).players.map((p) => p.name),
+    ['You', 'Bot 1', 'Bot 2'],
+  );
+  const state = createGame({ humans: 2, bots: 1 });
+  assert.deepEqual(state.players.map((p) => p.name), ['Player 1', 'Player 2', 'Bot 1']);
+  assert.deepEqual(state.players.map((p) => p.isBot), [false, false, true]);
+});
+
+test('restart keeps the same people and computer players', () => {
+  const state = gameReducer(createGame({ humans: 3, bots: 0 }), { type: 'RESTART' });
+  assert.deepEqual(state.players.map((p) => p.name), ['Player 1', 'Player 2', 'Player 3']);
+  assert.ok(state.players.every((p) => !p.isBot));
+});
+
 // ---------- whole-game simulation ----------
 
 test('the starting card is never a 2, Jack, Ace or 7 of Hearts', () => {
   for (let i = 0; i < 300; i++) {
-    const state = createGame(5);
+    const state = createGame({ humans: 1, bots: 5 });
     assert.ok(isValidStartCard(state.discardPile[0]));
   }
 });
@@ -238,7 +266,7 @@ test('300 random matches all finish correctly with 52 cards in play', () => {
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
   for (let game = 0; game < 300; game++) {
-    let state = createGame(1 + (game % 5)); // 2 to 6 players
+    let state = createGame(SETUPS[game % SETUPS.length]);
 
     for (let step = 0; state.phase !== 'gameOver'; step++) {
       assert.ok(step < 100000, 'match never ended');
@@ -271,7 +299,7 @@ test('300 random matches all finish correctly with 52 cards in play', () => {
 
 test('bots only make legal moves and always finish a match', () => {
   for (let game = 0; game < 200; game++) {
-    let state = createGame(1 + (game % 5));
+    let state = createGame(SETUPS[game % SETUPS.length]);
 
     for (let step = 0; state.phase !== 'gameOver'; step++) {
       assert.ok(step < 100000, 'match never ended');

@@ -14,14 +14,15 @@ import GameScreen from './src/screens/GameScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import { colors } from './src/theme';
 
-const DEFAULT_BOTS = 3;
+// One person against three computer players, until the player picks otherwise.
+const DEFAULT_SETUP = { humans: 1, bots: 3 };
 
 export default function App() {
   const [screen, setScreen] = useState('home');
-  const [botCount, setBotCount] = useState(DEFAULT_BOTS);
+  const [setup, setSetup] = useState(DEFAULT_SETUP);
 
-  function startGame(count) {
-    setBotCount(count);
+  function startGame(chosenSetup) {
+    setSetup(chosenSetup);
     setScreen('game');
   }
 
@@ -29,8 +30,8 @@ export default function App() {
     <SafeAreaProvider>
       <SafeAreaView style={styles.container}>
         <StatusBar style="light" />
-        {screen === 'home' && <HomeScreen initialBots={botCount} onPlay={startGame} />}
-        {screen === 'game' && <GameScreen botCount={botCount} onExit={() => setScreen('home')} />}
+        {screen === 'home' && <HomeScreen initialSetup={setup} onPlay={startGame} />}
+        {screen === 'game' && <GameScreen setup={setup} onExit={() => setScreen('home')} />}
       </SafeAreaView>
     </SafeAreaProvider>
   );

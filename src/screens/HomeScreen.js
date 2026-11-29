@@ -1,6 +1,6 @@
 // HomeScreen.js
-// The first screen: the game title, a choice of how many computer opponents
-// to play against (1 to 5), and the Play button.
+// The first screen: the game title, how many people are playing on this
+// phone (1 to 6), how many computer players join them, and the Play button.
 // Animations: the title drops in, the cards rise into a fan one by one,
 // and the Play button gently pulses.
 
@@ -12,11 +12,22 @@ import GameButton from '../components/GameButton';
 import PlayingCard from '../components/PlayingCard';
 import { colors, fontSize, radius, spacing } from '../theme';
 
-const OPPONENT_CHOICES = [1, 2, 3, 4, 5];
+const MIN_PLAYERS = 2;
+const MAX_PLAYERS = 6;
+const PEOPLE_CHOICES = [1, 2, 3, 4, 5, 6];
+const BOT_CHOICES = [0, 1, 2, 3, 4, 5];
 const SHOWCASE_CARDS = ['JD', 'AS', '7H', '2C', '8S'].map((id) => ({ id }));
 
-export default function HomeScreen({ initialBots, onPlay }) {
-  const [botCount, setBotCount] = useState(initialBots);
+export default function HomeScreen({ initialSetup, onPlay }) {
+  const [humans, setHumans] = useState(initialSetup.humans);
+  const [bots, setBots] = useState(initialSetup.bots);
+  const total = humans + bots;
+
+  // Keep the table between 2 and 6 seats when the number of people changes.
+  function choosePeople(count) {
+    setHumans(count);
+    setBots((current) => Math.min(Math.max(current, MIN_PLAYERS - count), MAX_PLAYERS - count));
+  }
 
   return (
     <View style={styles.screen}>
@@ -39,27 +50,47 @@ export default function HomeScreen({ initialBots, onPlay }) {
       </View>
 
       <Animatable.View animation="fadeInUp" delay={300} useNativeDriver style={styles.setup}>
-        <Text style={styles.label}>Computer opponents</Text>
-        <View style={styles.choices}>
-          {OPPONENT_CHOICES.map((count) => {
-            const selected = count === botCount;
-            return (
-              <Pressable
-                key={count}
-                onPress={() => setBotCount(count)}
-                style={[styles.choice, selected && styles.choiceSelected]}
-              >
-                <Text style={[styles.choiceText, selected && styles.choiceTextSelected]}>{count}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        <Text style={styles.hint}>{botCount + 1} players · 7 cards each</Text>
+        <NumberChoice label="People on this phone" options={PEOPLE_CHOICES} value={humans} onChange={choosePeople} />
+        <NumberChoice
+          label="Computer players"
+          options={BOT_CHOICES}
+          value={bots}
+          onChange={setBots}
+          isAllowed={(count) => humans + count >= MIN_PLAYERS && humans + count <= MAX_PLAYERS}
+        />
+        <Text style={styles.hint}>
+          {total} players · 7 cards each{humans > 1 ? ' · pass the phone on your turn' : ''}
+        </Text>
 
         <Animatable.View animation="pulse" iterationCount="infinite" delay={1500} useNativeDriver>
-          <GameButton title="Play" onPress={() => onPlay(botCount)} />
+          <GameButton title="Play" onPress={() => onPlay({ humans, bots })} />
         </Animatable.View>
       </Animatable.View>
+    </View>
+  );
+}
+
+// A row of round number buttons. Numbers that isAllowed rejects are greyed out.
+function NumberChoice({ label, options, value, onChange, isAllowed = () => true }) {
+  return (
+    <View style={styles.choiceGroup}>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.choices}>
+        {options.map((count) => {
+          const selected = count === value;
+          const allowed = isAllowed(count);
+          return (
+            <Pressable
+              key={count}
+              onPress={() => onChange(count)}
+              disabled={!allowed}
+              style={[styles.choice, selected && styles.choiceSelected, !allowed && styles.choiceDisabled]}
+            >
+              <Text style={[styles.choiceText, selected && styles.choiceTextSelected]}>{count}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -109,16 +140,19 @@ const styles = StyleSheet.create({
     position: 'absolute',
   },
   setup: {
-    gap: spacing.md,
-    padding: spacing.xl,
+    gap: spacing.lg,
+    padding: spacing.lg,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
   },
+  choiceGroup: {
+    gap: spacing.sm,
+  },
   label: {
     color: colors.text,
-    fontSize: fontSize.lg,
+    fontSize: fontSize.md,
     fontWeight: 'bold',
     textAlign: 'center',
   },
@@ -127,8 +161,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   choice: {
-    width: 48,
-    height: 48,
+    width: 40,
+    height: 40,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -138,6 +172,9 @@ const styles = StyleSheet.create({
   choiceSelected: {
     backgroundColor: colors.accent,
     borderColor: colors.accent,
+  },
+  choiceDisabled: {
+    opacity: 0.25,
   },
   choiceText: {
     color: colors.primary,

@@ -10,7 +10,7 @@
 //   DRAW                       draw one card (ends the turn)
 //   ACCEPT_PENALTY             take the pending 2s / Ace of Spades / skip
 //   NEXT_ROUND                 deal the next round after scores are shown
-//   RESTART                    start a brand-new match with the same players
+//   RESTART                    start a brand-new match with the same people and bots
 
 import { createDeck, shuffle, drawCard, cardLabel, SUIT_NAMES } from './deck.js';
 import {
@@ -25,10 +25,15 @@ import {
 
 // ---------- setting up ----------
 
-// Player 0 is always the human; the rest are computer opponents.
-export function createGame(botCount) {
-  const players = [{ name: 'You', isBot: false }];
-  for (let i = 1; i <= botCount; i++) {
+// setup = { humans, bots }: how many people share the phone and how many
+// computer players join them. People sit first, then the computer players.
+// A single person is called "You"; several are "Player 1", "Player 2", ...
+export function createGame({ humans, bots }) {
+  const players = [];
+  for (let i = 1; i <= humans; i++) {
+    players.push({ name: humans === 1 ? 'You' : `Player ${i}`, isBot: false });
+  }
+  for (let i = 1; i <= bots; i++) {
     players.push({ name: `Bot ${i}`, isBot: true });
   }
 
@@ -54,7 +59,7 @@ export function createGame(botCount) {
     message: '',
   };
 
-  // Round 1 is started by the human player.
+  // Round 1 is started by the first person.
   return startRound(state, 0);
 }
 
@@ -88,6 +93,12 @@ function startRound(state, starter) {
 }
 
 // ---------- small helpers ----------
+
+// The { humans, bots } setup this game was created with (used by RESTART).
+function getSetup(state) {
+  const humans = state.players.filter((p) => !p.isBot).length;
+  return { humans, bots: state.players.length - humans };
+}
 
 // The next player (in a fixed direction) who has not been eliminated.
 function nextPlayer(state, fromIndex) {
@@ -269,7 +280,7 @@ export function gameReducer(state, action) {
       result = next.phase === 'roundOver' ? startRound(next, next.roundWinner) : null;
       break;
     case 'RESTART':
-      result = createGame(next.players.length - 1);
+      result = createGame(getSetup(next));
       break;
   }
 
