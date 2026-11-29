@@ -1,8 +1,15 @@
 # Better 502
 
 A mobile version of the **502** card game, built with React Native and Expo.
-You play against 1–5 computer opponents. The rules follow the original game at
+2 to 6 players: computer opponents, other people sharing the same phone (local multiplayer,
+with a pass-the-phone screen between turns), or a mix of both. The rules follow the original game at
 [502-game.vercel.app](https://502-game.vercel.app/rules), with our own UI and design.
+
+## Demo
+
+[Screen recording of the app](media/gameplay.mp4) (3 min): playing against bots, stacked penalties,
+skips, a Jack's suit choice, restart, local multiplayer with the pass-the-phone screen, and a full match
+ending in game over.
 
 ## Running the app
 
